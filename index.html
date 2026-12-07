@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#145c45">
+  <title>1F JOSJIS</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#"><span class="brand-icon">1F</span><span>MBS <small>ATTENDANCE</small></span></a>
+    <span class="top-label"><i></i> QR DINAMIS </span>
+  </header>
+
+  <main class="container">
+    <section class="intro">
+      <p class="eyebrow">Managemen Bisnis Syariah Attendance</p>
+      <h1>Absensi lebih mudah,<br><span>cukup scan QR.</span></h1>
+      <p class="intro-copy">Admin menampilkan QR Code di layar. Peserta memindainya langsung melalui kamera di website.</p>
+    </section>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="participantPanel">Peserta</button>
+      <button class="tab" data-tab="adminPanel">Admin</button>
+    </div>
+
+    <section id="participantPanel" class="panel">
+      <div id="participantLogin">
+        <div class="panel-title"><div><p class="eyebrow">AREA PESERTA</p><h2>Masuk absensi</h2></div><span class="tag">-1F-</span></div>
+        <form id="participantLoginForm" class="form narrow">
+          <label>4 Digit Terakhir NIM
+            <input id="participantCode" required minlength="4" maxlength="4" inputmode="numeric" pattern="[0-9]{4}" autocomplete="off" placeholder="Contoh: 1041">
+          </label>
+          <label>Nama peserta (Otomatis)
+            <input id="participantName" required readonly placeholder="Nama muncul otomatis setelah isi 4 digit NIM">
+          </label>
+          <button class="button primary" type="submit">Masuk <b>→</b></button>
+        </form>
+        <p class="helper">Masukkan 4 angka terakhir NIM Anda, lalu nama akan terisi secara otomatis.</p>
+      </div>
+
+      <div id="participantHome" class="hidden">
+        <div class="panel-title">
+          <div><p class="eyebrow">PESERTA TERVERIFIKASI</p><h2 id="participantGreeting">Halo!</h2></div>
+          <button id="participantLogout" class="link-button" type="button">Keluar</button>
+        </div>
+        <div class="info-box"><b>Petunjuk:</b> Pilih kegiatan, tekan Mulai Scan, lalu izinkan akses kamera pada browser. Arahkan kamera ke QR Code yang ditampilkan admin.</div>
+        <div id="eventList" class="event-list"><p class="helper">Memuat kegiatan...</p></div>
+      </div>
+    </section>
+
+    <section id="adminPanel" class="panel hidden">
+      <div id="adminLogin">
+        <div class="panel-title"><div><p class="eyebrow">AREA ADMINISTRATOR</p><h2>Login admin</h2></div><span class="tag">Akses terbatas</span></div>
+        <form id="adminLoginForm" class="form narrow">
+          <label>Email<input id="adminEmail" type="email" autocomplete="username" required placeholder="Email admin"></label>
+          <label>Password<input id="adminPassword" type="password" autocomplete="current-password" required placeholder="Password admin"></label>
+          <button class="button primary" type="submit">Login dashboard <b>→</b></button>
+        </form>
+      </div>
+
+      <div id="adminHome" class="hidden">
+        <div class="panel-title">
+          <div><p class="eyebrow">DASHBOARD ADMIN</p><h2>Kelola absensi</h2></div>
+          <button id="adminLogout" class="link-button" type="button">Keluar</button>
+        </div>
+        <div class="stats">
+          <div class="stat"><span>Peserta</span><strong id="statParticipants">0</strong></div>
+          <div class="stat"><span>Kegiatan</span><strong id="statEvents">0</strong></div>
+          <div class="stat"><span>Absensi</span><strong id="statAttendance">0</strong></div>
+        </div>
+
+        <div class="admin-grid">
+          <form id="participantForm" class="subpanel form">
+            <h3>Tambah peserta</h3>
+            <label>Nama lengkap<input id="newName" required maxlength="100" placeholder="Nama peserta"></label>
+            <label>Kode akses<input id="newCode" required minlength="4" maxlength="4" inputmode="numeric" pattern="[0-9]{4}" placeholder="4 Digit Terakhir dari NIM"></label>
+            <button class="button primary" type="submit">Simpan peserta</button>
+
+            <hr style="border:0; border-top:1px solid var(--line); margin:6px 0;">
+            <label>Atau Impor Massal dari Excel (Format .CSV)
+              <input id="csvFileInput" type="file" accept=".csv">
+            </label>
+            <button id="uploadCsvBtn" class="button secondary full" type="button">Upload File CSV</button>
+            <p class="helper">Format kolom CSV: Kolom 1 = Nama Lengkap, Kolom 2 = NIM (otomatis ambil 4 digit terakhir).</p>
+          </form>
+
+          <form id="eventForm" class="subpanel form">
+            <h3>Buat jadwal absensi</h3>
+            <label>Nama kegiatan<input id="eventTitle" required maxlength="120" placeholder="Contoh: Rapat koordinasi"></label>
+            <label>Mulai absensi<input id="eventStart" type="datetime-local" required></label>
+            <label>Batas mulai terlambat<input id="eventLate" type="datetime-local" required></label>
+            <label>Batas akhir absensi<input id="eventEnd" type="datetime-local" required></label>
+            <button class="button primary" type="submit">Buat kegiatan</button>
+            <p class="helper">Status Hadir/Terlambat ditentukan otomatis berdasarkan waktu server.</p>
+          </form>
+        </div>
+
+        <div class="subpanel">
+          <div class="subpanel-heading"><h3>Kegiatan & QR Code</h3><button id="refreshAdmin" class="link-button" type="button">Muat ulang</button></div>
+          <p class="helper">Klik Tampilkan QR dan tampilkan QR di monitor/proyektor. QR berubah otomatis setiap 30 detik.</p>
+          <div class="table-scroll"><table><thead><tr><th>Kegiatan</th><th>Jadwal</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="eventsBody"><tr><td colspan="4">Belum ada kegiatan.</td></tr></tbody></table></div>
+        </div>
+
+        <div class="subpanel">
+          <div class="subpanel-heading"><h3>Daftar peserta</h3></div>
+          <div class="table-scroll"><table><thead><tr><th>Nama</th><th>Status</th><th>Perangkat</th></tr></thead><tbody id="participantsBody"><tr><td colspan="3">Belum ada peserta.</td></tr></tbody></table></div>
+        </div>
+
+        <div class="subpanel">
+          <div class="subpanel-heading"><h3>Rekap absensi</h3><button id="exportCsv" class="link-button" type="button">Ekspor CSV ↓</button></div>
+          <div class="table-scroll"><table><thead><tr><th>Nama</th><th>Kegiatan</th><th>Status</th><th>Waktu</th><th>Ubah status</th></tr></thead><tbody id="attendanceBody"><tr><td colspan="5">Belum ada absensi.</td></tr></tbody></table></div>
+        </div>
+      </div>
+    </section>
+
+    <div id="toast" class="toast hidden" role="status"></div>
+    <footer>© <span id="year"></span> Informatics Management Attendance System · QR dinamis · Device Binding </footer>
+  </main>
+
+  <dialog id="scannerModal" class="modal">
+    <div class="modal-head">
+      <div><p class="eyebrow">KAMERA WEBSITE</p><h2>Scan QR absensi</h2></div>
+      <button id="closeScanner" class="close-button" type="button" aria-label="Tutup">×</button>
+    </div>
+    <div class="scanner-frame"><div id="reader"></div></div>
+    <p id="scannerMessage" class="helper center">Izinkan kamera, lalu arahkan ke QR Code admin.</p>
+    <button id="cancelScanner" class="button secondary full" type="button">Batal</button>
+  </dialog>
+
+  <dialog id="qrModal" class="modal qr-modal">
+    <div class="modal-head">
+      <div><p class="eyebrow">QR CODE DINAMIS</p><h2 id="qrTitle">Nama kegiatan</h2></div>
+      <button id="closeQr" class="close-button" type="button" aria-label="Tutup">×</button>
+    </div>
+    <div id="qrOutput" class="qr-output"></div>
+    <strong id="qrTimer" class="qr-timer">Menyiapkan QR...</strong>
+    <p class="helper center">Tampilkan QR ini di layar yang dapat dilihat peserta. QR berganti otomatis setiap 30 detik.</p>
+    <button id="stopQr" class="button secondary full" type="button">Selesai menampilkan QR</button>
+  </dialog>
+</body>
+</html>
